@@ -17,7 +17,8 @@ cat >"$tmp/sample.log" <<'SAMPLE'
 ikernel: guest fault (/x/Foo pid 12): signal 11 code 1 pc 0x1234 lr 0x1000 sp 0x2000 fault 0x0
 ikernel: guest fault (/x/NullJump pid 13): signal 11 code 1 pc 0 lr 0x1000 sp 0x2000 fault 0
   libsystem_c.dylib's message: abort() called
-ikernel: abort_with_payload (pid 3 /x/bar) namespace 2 code 0x1: a reason
+  libsystem_c.dylib's message: helper ended without notice: host signal 9
+ikernel: abort_with_payload (pid 3 /x/bar) namespace 2 code 0x1: helper ended without notice: host signal 15
 ikernel: pid 9 (/x/baz, host 99) ended without notice: host signal 9
 ikernel: pid 52 (/System/Library/ExtensionKit/Extensions/Poster.appex/Poster, host 120) ended by pid 30 (runningboardd): signal 9
 ikernel: pid 53 (/usr/libexec/helper, host 121) ended by pid 31 (gone): signal 9
@@ -68,6 +69,10 @@ done
 for outcome in '/System/Library/ExtensionKit/Extensions/Poster.appex/Poster  by runningboardd  signal 9' \
     '/usr/libexec/helper  by gone  signal 9' '/x/baz  host signal 9' '/x/other  host signal 15' '/Applications/Fixture.app/Fixture  exit status 78'; do
   grep -qF "$outcome" "$tmp/sample.out" && ok "sample log: $outcome" || bad "sample log: missing $outcome"
+done
+for s in 'host signal 9 (sender unknown)' 'other host signal observations'; do
+  [ "$(section_lines "$s" "$tmp/sample.out")" = 1 ] &&
+    ok "sample log: only process exit records in '$s'" || bad "sample log: unexpected rows in '$s'"
 done
 grep -qF 'wifi link: no initial reading' "$tmp/sample.out" &&
   ok "sample log: includes wifi link line" || bad "sample log: wifi link line"
